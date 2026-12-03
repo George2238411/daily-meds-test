@@ -1,0 +1,31 @@
+name: assets
+on:
+  push:
+    paths: ['assets.b64']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: decode
+        run: |
+          python3 - <<'PY'
+          import base64
+          for l in open('assets.b64'):
+              n,b=l.split()
+              open(n,'wb').write(base64.b64decode(b))
+          PY
+      - name: commit
+        run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add og.jpg icon-192.png icon-512.png apple-touch-icon.png
+          git diff --cached --quiet || git commit -m "add images" && git push
+      - name: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST repos/${{ github.repository }}/pages/builds || true
